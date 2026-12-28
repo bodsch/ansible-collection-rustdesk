@@ -1,0 +1,17 @@
+---
+
+- name: flush handlers
+  ansible.builtin.meta: flush_handlers
+
+# the unit file is shipped by the package
+- name: ensure rustdesk service is in the desired state
+  when:
+    - not running_in_check_mode
+  become: true
+  ansible.builtin.systemd:
+    name: rustdesk
+    state: "{{ rustdesk_client_service.state }}"
+    enabled: "{{ rustdesk_client_service.enabled | bool }}"
+    daemon_reload: true
+
+...

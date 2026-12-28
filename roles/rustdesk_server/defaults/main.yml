@@ -1,0 +1,80 @@
+---
+
+# version to install, or "latest"
+rustdesk_server_version: "1.1.16"
+
+rustdesk_server_release:
+  provider: github
+  host: https://github.com
+  project: rustdesk
+  repository: rustdesk-server
+  # placeholders: {version}, {tag}, {system} (lowercase), {arch}
+  asset: "rustdesk-server-{system}-{arch}.zip"
+  binaries:
+    - hbbs
+    - hbbr
+    - rustdesk-utils
+
+# download the archive directly on the target host instead of on the controller
+rustdesk_server_direct_download: false
+
+rustdesk_server_system_user:
+  owner: rustdesk
+  group: rustdesk
+
+# working directory of hbbs/hbbr: holds the keypair (id_ed25519, id_ed25519.pub)
+# and the peer database (db_v2.sqlite3)
+rustdesk_server_data_directory: /var/lib/rustdesk-server
+
+# optional pre-generated keypair (base64, as written by hbbs).
+# when empty, hbbs creates a new keypair on its first start.
+rustdesk_server_keys:
+  private: ""
+  public: ""
+
+# ID / rendezvous server
+rustdesk_server_hbbs:
+  enabled: true
+  # main port (tcp+udp). hbbs also listens on port-1 (tcp, NAT test)
+  # and port+2 (tcp, websocket).
+  port: 21116
+  # "_"      : use (or create) the keypair in the data directory and only allow
+  #            clients with the matching public key (recommended)
+  # <string> : a fixed key
+  # ""       : option is omitted, hbbs then uses its built-in default ("-"),
+  #            which also creates and enforces the keypair
+  key: "_"
+  # default relay servers handed to the clients (host[:port])
+  relay_servers: []
+  # additional rendezvous servers
+  rendezvous_servers: []
+  # LAN detection, e.g. 192.168.0.0/16
+  mask: ""
+  # UDP receive buffer size (set net.core.rmem_max first)
+  rmem: ""
+  serial: ""
+  software_url: ""
+  # force all connections through the relay server
+  always_use_relay: false
+  log_level: info
+  # additional environment variables for the service
+  environment: {}
+
+# relay server
+rustdesk_server_hbbr:
+  enabled: true
+  # main port (tcp). hbbr also listens on port+2 (tcp, websocket).
+  port: 21117
+  # "_"      : use the keypair created by hbbs in the data directory and only
+  #            allow clients with the matching public key (recommended)
+  # <string> : a fixed key
+  # ""       : no key enforcement on the relay (not recommended)
+  key: "_"
+  log_level: info
+  environment: {}
+
+rustdesk_server_service:
+  state: started
+  enabled: true
+
+...

@@ -1,0 +1,32 @@
+---
+
+galaxy_info:
+  role_name: rustdesk_client
+  namespace: bodsch
+
+  author: Bodo Schulz
+  description: ansible role to install and configure the RustDesk client
+
+  license: Apache
+  min_ansible_version: "2.12"
+
+  platforms:
+    - name: ArchLinux
+    - name: Debian
+      versions:
+        # 13
+        - trixie
+    - name: Ubuntu
+      versions:
+        # 24.04
+        - noble
+
+  galaxy_tags:
+    - rustdesk
+    - remote
+    - desktop
+    - client
+
+dependencies: []
+
+...

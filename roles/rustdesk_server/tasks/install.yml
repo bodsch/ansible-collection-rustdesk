@@ -1,0 +1,91 @@
+---
+
+- name: user and group handling
+  when:
+    - not running_in_check_mode
+    - rustdesk_server_system_user.owner != "root"
+  block:
+    - name: create rustdesk server group
+      ansible.builtin.group:
+        name: "{{ rustdesk_server_system_user.group }}"
+        state: present
+        system: true
+
+    - name: create rustdesk server user
+      ansible.builtin.user:
+        name: "{{ rustdesk_server_system_user.owner }}"
+        group: "{{ rustdesk_server_system_user.group }}"
+        shell: /usr/sbin/nologin
+        system: true
+        createhome: false
+        home: "{{ rustdesk_server_data_directory }}"
+
+- name: create install directory
+  when:
+    - not running_in_check_mode
+  ansible.builtin.file:
+    path: "{{ rustdesk_server_install_path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: deploy and activate rustdesk server version {{ rustdesk_server_version }}
+  when:
+    - not running_in_check_mode
+  bodsch.core.deploy_and_activate:
+    src_dir: "{{ rustdesk_server_local_tmp_directory }}/{{ rustdesk_server_system_architecture }}"
+    install_dir: "{{ rustdesk_server_install_path }}"
+    link_dir: "/usr/bin"
+    remote_src: "{{ ('true' if rustdesk_server_direct_download else 'false') | bool }}"
+    owner: root
+    group: root
+    mode: "0755"
+    items: "{{ rustdesk_server_release.binaries | map('community.general.dict_kv', 'name') | list }}"
+  notify:
+    - restart rustdesk hbbs
+    - restart rustdesk hbbr
+
+- name: create data directory
+  when:
+    - not running_in_check_mode
+  ansible.builtin.file:
+    path: "{{ rustdesk_server_data_directory }}"
+    state: directory
+    owner: "{{ rustdesk_server_system_user.owner }}"
+    group: "{{ rustdesk_server_system_user.group }}"
+    mode: "0750"
+
+- name: systemd
+  when:
+    - not running_in_check_mode
+  block:
+    - name: create run configuration
+      ansible.builtin.template:
+        src: "default/rustdesk-{{ item }}.j2"
+        dest: "{{ rustdesk_server_defaults_directory }}/rustdesk-{{ item }}"
+        force: true
+        owner: root
+        group: "{{ rustdesk_server_system_user.group }}"
+        mode: "0640"
+      loop:
+        - hbbs
+        - hbbr
+      notify:
+        - restart rustdesk {{ item }}
+
+    - name: create systemd service units
+      ansible.builtin.template:
+        src: "init/systemd/rustdesk-{{ item }}.service.j2"
+        dest: "{{ systemd_lib_directory }}/rustdesk-{{ item }}.service"
+        owner: root
+        group: root
+        mode: "0644"
+      loop:
+        - hbbs
+        - hbbr
+      notify:
+        - daemon-reload
+        - restart rustdesk {{ item }}
+
+...

@@ -1,0 +1,101 @@
+---
+
+- name: define download information
+  when:
+    - not running_in_check_mode
+  ansible.builtin.set_fact:
+    rustdesk_client_release: "{{ rustdesk_client_defaults_release | combine(rustdesk_client_release, recursive=True) }}"
+  no_log: true
+
+# no run_once: the package depends on the distribution of each host.
+# scm_release caches the release metadata, so this is cheap.
+- name: resolve rustdesk client release
+  when:
+    - not running_in_check_mode
+  become: false
+  delegate_to: localhost
+  bodsch.scm.scm_release:
+    provider: "{{ rustdesk_client_release.provider }}"
+    host: "{{ rustdesk_client_release.host }}"
+    project: "{{ rustdesk_client_release.project }}"
+    repository: "{{ rustdesk_client_release.repository }}"
+    version: "{{ rustdesk_client_version }}"
+    asset_regex: "{{ rustdesk_client_release.asset_regex | default(rustdesk_client_package_asset_regex, true) }}"
+    architecture: "{{ rustdesk_client_system_architecture }}"
+    system: "{{ ansible_facts.system }}"
+    user: "{{ _rustdesk_client_scm_user | default(omit, true) }}"
+    password: "{{ _rustdesk_client_scm_token | default(omit, true) }}"
+  register: _rustdesk_client_release
+
+- name: re-define rustdesk_client_version
+  when:
+    - not running_in_check_mode
+    - rustdesk_client_version == "latest"
+    - _rustdesk_client_release.version is defined
+    - _rustdesk_client_release.version | length > 0
+  ansible.builtin.set_fact:
+    rustdesk_client_version: "{{ _rustdesk_client_release.version }}"
+
+- name: define installation state
+  ansible.builtin.set_fact:
+    rustdesk_client_install_needed: "{{
+      not running_in_check_mode and
+      rustdesk_client_installed_version != rustdesk_client_version | string }}"
+
+- name: download
+  when:
+    - rustdesk_client_install_needed | bool
+  block:
+    - name: define delegate instance for download handling
+      when:
+        - rustdesk_client_direct_download
+      ansible.builtin.set_fact:
+        rustdesk_client_delegate_to: "{{ inventory_hostname }}"
+        rustdesk_client_local_tmp_directory: "{{ rustdesk_client_remote_cache_directory }}"
+
+    - name: create download directory
+      become: false
+      delegate_to: "{{ rustdesk_client_delegate_to }}"
+      ansible.builtin.file:
+        path: "{{ rustdesk_client_local_tmp_directory }}"
+        state: directory
+        mode: "0700"
+      check_mode: false
+
+    - name: download rustdesk client package
+      become: false
+      delegate_to: "{{ rustdesk_client_delegate_to }}"
+      ansible.builtin.get_url:
+        url: "{{ _rustdesk_client_release.download_url }}"
+        url_username: "{{ _rustdesk_client_scm_user | default(omit, true) }}"
+        url_password: "{{ _rustdesk_client_scm_token | default(omit, true) }}"
+        dest: "{{ rustdesk_client_local_tmp_directory }}/{{ _rustdesk_client_release.file }}"
+        checksum: "{{ _rustdesk_client_release.checksum_string | default(omit) }}"
+        mode: "0640"
+      register: _download_package
+      until: _download_package is succeeded
+      retries: 5
+      delay: 2
+      check_mode: false
+
+    - name: propagate package to the target host
+      when:
+        - not rustdesk_client_direct_download
+      block:
+        - name: create package cache directory
+          ansible.builtin.file:
+            path: "{{ rustdesk_client_remote_cache_directory }}"
+            state: directory
+            owner: root
+            group: root
+            mode: "0750"
+
+        - name: copy rustdesk client package
+          ansible.builtin.copy:
+            src: "{{ rustdesk_client_local_tmp_directory }}/{{ _rustdesk_client_release.file }}"
+            dest: "{{ rustdesk_client_remote_cache_directory }}/{{ _rustdesk_client_release.file }}"
+            owner: root
+            group: root
+            mode: "0640"
+
+...

@@ -1,0 +1,50 @@
+---
+
+rustdesk_client_delegate_to: localhost
+
+rustdesk_client_local_tmp_directory: "{{
+  lookup('env', 'CUSTOM_LOCAL_TMP_DIRECTORY') |
+  default(lookup('env', 'HOME') ~ '/.cache/ansible/rustdesk-client', true) }}/{{ rustdesk_client_version }}"
+
+# directory on the target host for the package file
+rustdesk_client_remote_cache_directory: /var/cache/ansible/rustdesk-client
+
+rustdesk_client_requirements: []
+
+# overwritten by the distribution specific vars
+rustdesk_client_package_asset_regex: ""
+rustdesk_client_supported_architectures: []
+
+rustdesk_client_defaults_release:
+  provider: github
+  host: https://github.com
+  project: rustdesk
+  repository: rustdesk
+  asset_regex: ""
+
+rustdesk_client_defaults_server:
+  id_server: ""
+  relay_server: ""
+  api_server: ""
+  key: ""
+
+rustdesk_client_defaults_service:
+  state: started
+  enabled: true
+
+rustdesk_client_password_state_file: /var/lib/rustdesk-client/permanent_password
+
+# ---------------------------------------------
+
+rustdesk_client_system_architecture: "{{ ansible_facts.architecture }}"
+
+_rustdesk_client_gh_token: "{{ lookup('env', 'GH_TOKEN') }}"
+_rustdesk_client_gh_user: "{{ lookup('env', 'GH_USER') }}"
+_rustdesk_client_fj_token: "{{ lookup('env', 'FJ_TOKEN') }}"
+_rustdesk_client_fj_user: "{{ lookup('env', 'FJ_USER') }}"
+
+# credentials matching the configured release provider (empty when unset)
+_rustdesk_client_scm_token: "{{ _rustdesk_client_fj_token if rustdesk_client_release.provider | default('github') == 'forgejo' else _rustdesk_client_gh_token }}"
+_rustdesk_client_scm_user: "{{ _rustdesk_client_fj_user if rustdesk_client_release.provider | default('github') == 'forgejo' else _rustdesk_client_gh_user }}"
+
+...

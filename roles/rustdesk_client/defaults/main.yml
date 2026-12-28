@@ -1,0 +1,46 @@
+---
+
+# version to install, or "latest"
+rustdesk_client_version: "1.5.5"
+
+rustdesk_client_release:
+  provider: github
+  host: https://github.com
+  project: rustdesk
+  repository: rustdesk
+  # regular expression to select the package from the release assets.
+  # empty: use the default for the distribution
+  #   Debian / Ubuntu: rustdesk-<version>-<arch>.deb
+  #   Arch Linux     : rustdesk-<version>-<pkgrel>-<arch>.pkg.tar.zst
+  asset_regex: ""
+
+# download the package directly on the target host instead of on the controller
+rustdesk_client_direct_download: false
+
+# self-hosted RustDesk server.
+# empty values are left untouched (RustDesk then uses its public servers).
+rustdesk_client_server:
+  # ID / rendezvous server: host[:port] (default port 21116)
+  id_server: ""
+  # relay server: host[:port] (default port 21117)
+  relay_server: ""
+  # API server (only for RustDesk Server Pro), e.g. https://rustdesk.example.com
+  api_server: ""
+  # public key of the server (content of id_ed25519.pub)
+  key: ""
+
+# further RustDesk options (see `rustdesk --option <name>`),
+# an empty value removes the option, booleans are written as "Y" / "N".
+rustdesk_client_options: {}
+#  verification-method: use-permanent-password
+#  approve-mode: password
+#  direct-server: "Y"
+
+# permanent password for unattended access. empty: don't touch the password.
+rustdesk_client_password: ""
+
+rustdesk_client_service:
+  state: started
+  enabled: true
+
+...

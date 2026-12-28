@@ -1,0 +1,63 @@
+---
+
+- name: include OS specific configuration ({{ ansible_facts.distribution }} ({{ ansible_facts.os_family }}) {{ ansible_facts.distribution_major_version }})
+  ansible.builtin.include_vars: "{{ lookup('first_found', params) }}"
+  vars:
+    params:
+      paths:
+        - "vars"
+      files:
+        # eg. debian-13 / ubuntu-24.yml
+        - "{{ ansible_facts.distribution | lower }}-{{ ansible_facts.distribution_major_version }}.yml"
+        # eg. debian / ubuntu / archlinux
+        - "{{ ansible_facts.distribution | lower }}.yml"
+        # eg. debian / archlinux
+        - "{{ ansible_facts.os_family | lower }}.yml"
+        - default.yaml
+      skip: true
+
+- name: assert supported platform
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.system | lower == "linux"
+      - ansible_facts.service_mgr | lower == "systemd"
+      - rustdesk_client_package_asset_regex | default('') | string | length > 0
+      - rustdesk_client_system_architecture in rustdesk_client_supported_architectures
+    msg: |
+      rustdesk_client supports Arch Linux, Debian and Ubuntu with systemd.
+      upstream packages for {{ ansible_facts.distribution }} exist for: {{ rustdesk_client_supported_architectures | join(', ') }}
+      (this host: {{ rustdesk_client_system_architecture }})
+    quiet: true
+
+- name: detect ansible check_mode
+  bodsch.core.check_mode:
+  register: _check_mode
+
+- name: define running_in_check_mode
+  ansible.builtin.set_fact:
+    running_in_check_mode: '{{ _check_mode.check_mode }}'
+
+- name: install dependency
+  when:
+    - not running_in_check_mode
+    - rustdesk_client_requirements | default([]) | count > 0
+  ansible.builtin.package:
+    name: "{{ rustdesk_client_requirements }}"
+    state: present
+
+- name: merge rustdesk client configuration between defaults and custom
+  ansible.builtin.set_fact:
+    rustdesk_client_server: "{{ rustdesk_client_defaults_server | combine(rustdesk_client_server, recursive=True) }}"
+    rustdesk_client_service: "{{ rustdesk_client_defaults_service | combine(rustdesk_client_service, recursive=True) }}"
+
+- name: gather installed packages
+  ansible.builtin.package_facts:
+    manager: auto
+
+- name: define installed rustdesk version
+  ansible.builtin.set_fact:
+    rustdesk_client_installed_version: "{{
+      (ansible_facts.packages['rustdesk'] | first).version | string | split('-') | first
+      if ansible_facts.packages['rustdesk'] is defined else '' }}"
+
+...

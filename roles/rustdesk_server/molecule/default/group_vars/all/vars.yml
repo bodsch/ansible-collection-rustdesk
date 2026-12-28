@@ -1,0 +1,9 @@
+---
+
+rustdesk_server_version: "1.1.15"
+
+rustdesk_server_hbbs:
+  relay_servers:
+    - 127.0.0.1:21117
+
+...

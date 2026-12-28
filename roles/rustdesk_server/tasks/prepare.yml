@@ -1,0 +1,62 @@
+---
+
+- name: include OS specific configuration ({{ ansible_facts.distribution }} ({{ ansible_facts.os_family }}) {{ ansible_facts.distribution_major_version }})
+  ansible.builtin.include_vars: "{{ lookup('first_found', params) }}"
+  vars:
+    params:
+      paths:
+        - "vars"
+      files:
+        # eg. debian-13 / ubuntu-24.yml
+        - "{{ ansible_facts.distribution | lower }}-{{ ansible_facts.distribution_major_version }}.yml"
+        # eg. debian / ubuntu / archlinux
+        - "{{ ansible_facts.distribution | lower }}.yml"
+        # eg. debian / archlinux
+        - "{{ ansible_facts.os_family | lower }}.yml"
+        - default.yaml
+      skip: true
+
+- name: assert supported platform
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.system | lower == "linux"
+      - ansible_facts.service_mgr | lower == "systemd"
+      - ansible_facts.architecture in rustdesk_server_arch_map.keys()
+    msg: |
+      rustdesk_server supports only Linux hosts with systemd.
+      supported architectures: {{ rustdesk_server_arch_map.keys() | join(', ') }}
+    quiet: true
+
+- name: detect ansible check_mode
+  bodsch.core.check_mode:
+  register: _check_mode
+
+- name: define running_in_check_mode
+  ansible.builtin.set_fact:
+    running_in_check_mode: '{{ _check_mode.check_mode }}'
+
+- name: install dependency
+  when:
+    - not running_in_check_mode
+    - rustdesk_server_requirements | default([]) | count > 0
+  ansible.builtin.package:
+    name: "{{ rustdesk_server_requirements }}"
+    state: present
+
+- name: merge rustdesk server configuration between defaults and custom
+  ansible.builtin.set_fact:
+    rustdesk_server_system_user: "{{ rustdesk_server_defaults_system_user | combine(rustdesk_server_system_user, recursive=True) }}"
+    rustdesk_server_keys: "{{ rustdesk_server_defaults_keys | combine(rustdesk_server_keys, recursive=True) }}"
+    rustdesk_server_hbbs: "{{ rustdesk_server_defaults_hbbs | combine(rustdesk_server_hbbs, recursive=True) }}"
+    rustdesk_server_hbbr: "{{ rustdesk_server_defaults_hbbr | combine(rustdesk_server_hbbr, recursive=True) }}"
+    rustdesk_server_service: "{{ rustdesk_server_defaults_service | combine(rustdesk_server_service, recursive=True) }}"
+
+- name: assert valid keypair configuration
+  ansible.builtin.assert:
+    that:
+      - (rustdesk_server_keys.private | default('') | string | length > 0) ==
+        (rustdesk_server_keys.public | default('') | string | length > 0)
+    msg: "rustdesk_server_keys: either define 'private' and 'public', or none of them."
+    quiet: true
+
+...

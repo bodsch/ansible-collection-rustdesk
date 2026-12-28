@@ -1,0 +1,41 @@
+---
+
+- name: define rustdesk client options
+  ansible.builtin.set_fact:
+    _rustdesk_client_options: "{{ rustdesk_client_server | bodsch.rustdesk.rustdesk_client_options(rustdesk_client_options) }}"
+
+- name: configure rustdesk client
+  when:
+    - not running_in_check_mode
+    - (_rustdesk_client_options | count > 0) or
+      (rustdesk_client_password | default('') | string | length > 0)
+  become: true
+  bodsch.rustdesk.rustdesk_client_config:
+    options: "{{ _rustdesk_client_options }}"
+    password: "{{ rustdesk_client_password | default(omit, true) }}"
+    password_state_file: "{{ rustdesk_client_password_state_file }}"
+  register: rustdesk_client_config_result
+  notify:
+    - restart rustdesk
+
+- name: flush handlers
+  ansible.builtin.meta: flush_handlers
+
+- name: detect rustdesk id
+  when:
+    - not running_in_check_mode
+    - rustdesk_client_service.state != 'stopped'
+  ansible.builtin.command:
+    cmd: /usr/bin/rustdesk --get-id
+  register: _rustdesk_client_id
+  changed_when: false
+  failed_when: false
+
+- name: rustdesk id
+  when:
+    - not running_in_check_mode
+    - _rustdesk_client_id.stdout_lines | default([]) | count > 0
+  ansible.builtin.debug:
+    msg: "rustdesk id: {{ _rustdesk_client_id.stdout_lines | last }}"
+
+...

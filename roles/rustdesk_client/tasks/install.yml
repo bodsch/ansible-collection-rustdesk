@@ -1,0 +1,40 @@
+---
+
+- name: install rustdesk client {{ rustdesk_client_version }}
+  when:
+    - rustdesk_client_install_needed | bool
+  block:
+    - name: update package cache (Debian / Ubuntu)
+      when:
+        - ansible_facts.os_family | lower == "debian"
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: install rustdesk client package (Debian / Ubuntu)
+      when:
+        - ansible_facts.os_family | lower == "debian"
+      ansible.builtin.apt:
+        deb: "{{ rustdesk_client_remote_cache_directory }}/{{ _rustdesk_client_release.file }}"
+        state: present
+      notify:
+        - restart rustdesk
+
+    - name: install rustdesk client package (Arch Linux)
+      when:
+        - ansible_facts.os_family | lower == "archlinux"
+      community.general.pacman:
+        name: "{{ rustdesk_client_remote_cache_directory }}/{{ _rustdesk_client_release.file }}"
+        state: present
+      notify:
+        - restart rustdesk
+
+- name: create custom fact file
+  when:
+    - not running_in_check_mode
+  bodsch.core.facts:
+    name: rustdesk_client
+    facts:
+      version: "{{ rustdesk_client_version }}"
+
+...

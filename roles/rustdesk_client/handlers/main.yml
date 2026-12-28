@@ -1,0 +1,13 @@
+---
+
+- name: restart rustdesk
+  when:
+    - not running_in_check_mode
+    - rustdesk_client_service.state | default('started') != 'stopped'
+  become: true
+  ansible.builtin.systemd:
+    name: rustdesk
+    state: restarted
+    daemon_reload: true
+
+...

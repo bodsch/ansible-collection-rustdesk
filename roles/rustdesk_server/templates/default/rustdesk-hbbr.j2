@@ -1,0 +1,14 @@
+#jinja2: trim_blocks: True, lstrip_blocks: True
+# {{ ansible_managed }}
+
+RUST_LOG={{ rustdesk_server_hbbr.log_level | default('info') }}
+{% for k, v in rustdesk_server_hbbr.environment | default({}) | dictsort %}
+{{ k }}={{ v }}
+{% endfor %}
+
+OPTIONS="
+  --port={{ rustdesk_server_hbbr.port }}
+{% if rustdesk_server_hbbr.key | default('') | string | length > 0 %}
+  --key={{ rustdesk_server_hbbr.key }}
+{% endif %}
+"

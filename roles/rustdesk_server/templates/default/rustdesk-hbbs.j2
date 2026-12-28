@@ -1,0 +1,35 @@
+#jinja2: trim_blocks: True, lstrip_blocks: True
+# {{ ansible_managed }}
+
+RUST_LOG={{ rustdesk_server_hbbs.log_level | default('info') }}
+{% if rustdesk_server_hbbs.always_use_relay | default(false) | bool %}
+ALWAYS_USE_RELAY=Y
+{% endif %}
+{% for k, v in rustdesk_server_hbbs.environment | default({}) | dictsort %}
+{{ k }}={{ v }}
+{% endfor %}
+
+OPTIONS="
+  --port={{ rustdesk_server_hbbs.port }}
+{% if rustdesk_server_hbbs.key | default('') | string | length > 0 %}
+  --key={{ rustdesk_server_hbbs.key }}
+{% endif %}
+{% if rustdesk_server_hbbs.relay_servers | default([]) | count > 0 %}
+  --relay-servers={{ rustdesk_server_hbbs.relay_servers | join(',') }}
+{% endif %}
+{% if rustdesk_server_hbbs.rendezvous_servers | default([]) | count > 0 %}
+  --rendezvous-servers={{ rustdesk_server_hbbs.rendezvous_servers | join(',') }}
+{% endif %}
+{% if rustdesk_server_hbbs.mask | default('') | string | length > 0 %}
+  --mask={{ rustdesk_server_hbbs.mask }}
+{% endif %}
+{% if rustdesk_server_hbbs.rmem | default('') | string | length > 0 %}
+  --rmem={{ rustdesk_server_hbbs.rmem }}
+{% endif %}
+{% if rustdesk_server_hbbs.serial | default('') | string | length > 0 %}
+  --serial={{ rustdesk_server_hbbs.serial }}
+{% endif %}
+{% if rustdesk_server_hbbs.software_url | default('') | string | length > 0 %}
+  --software-url={{ rustdesk_server_hbbs.software_url }}
+{% endif %}
+"

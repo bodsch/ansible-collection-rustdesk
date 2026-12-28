@@ -1,0 +1,33 @@
+#jinja2: trim_blocks: True, lstrip_blocks: True
+# {{ ansible_managed }}
+
+[Unit]
+Description       = RustDesk relay server (hbbr)
+Documentation     = https://rustdesk.com/docs/en/self-host/rustdesk-server-oss/
+Wants             = network-online.target
+After             = network-online.target rustdesk-hbbs.service
+
+[Service]
+Type              = simple
+EnvironmentFile   = {{ rustdesk_server_defaults_directory }}/rustdesk-hbbr
+
+User              = {{ rustdesk_server_system_user.owner }}
+Group             = {{ rustdesk_server_system_user.group }}
+WorkingDirectory  = {{ rustdesk_server_data_directory }}
+
+ExecStart         = /usr/bin/hbbr $OPTIONS
+
+LimitNOFILE       = 1000000
+SyslogIdentifier  = rustdesk-hbbr
+Restart           = always
+RestartSec        = 10
+
+NoNewPrivileges   = true
+PrivateTmp        = true
+PrivateDevices    = true
+ProtectHome       = true
+ProtectSystem     = strict
+ReadWritePaths    = {{ rustdesk_server_data_directory }}
+
+[Install]
+WantedBy          = multi-user.target

@@ -1,0 +1,52 @@
+---
+namespace: bodsch
+name: rustdesk
+
+version: 1.0.0
+
+readme: README.md
+
+authors:
+  - Bodo Schulz <bodo@boone-schulz.de>
+
+description: A collection of Ansible roles and modules to install and configure the RustDesk server and client.
+
+license:
+  - Apache-2.0
+
+license_file: ''
+
+tags:
+  - rustdesk
+  - remote
+  - desktop
+
+dependencies:
+ ansible.utils: "*"
+ ansible.posix: "*"
+ community.general: ">=10.5"
+ bodsch.core: ">=2.14.2"
+ bodsch.scm: ">=1.14.0"
+
+repository: https://github.com/bodsch/ansible-collection-rustdesk
+documentation: https://github.com/bodsch/ansible-collection-rustdesk/README.md
+homepage: https://github.com/bodsch/ansible-collection-rustdesk
+issues: https://github.com/bodsch/ansible-collection-rustdesk/issues
+
+build_ignore:
+  - "*.pyc"
+  - "*.retry"
+  - "*/molecule"
+  - ".ansible-lint"
+  - ".config"
+  - ".editorconfig"
+  - ".flake8"
+  - ".git"
+  - ".github"
+  - ".gitignore"
+  - ".yamllint"
+  - "Makefile"
+  - "galaxy.yml"
+  - "hooks"
+  - "test-requirements.txt"
+  - "tox.ini"

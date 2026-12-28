@@ -1,0 +1,32 @@
+---
+
+- name: deploy predefined keypair
+  when:
+    - not running_in_check_mode
+    - rustdesk_server_keys.private | default('') | string | length > 0
+    - rustdesk_server_keys.public | default('') | string | length > 0
+  block:
+    - name: deploy private key
+      ansible.builtin.copy:
+        content: "{{ rustdesk_server_keys.private | trim }}"
+        dest: "{{ rustdesk_server_data_directory }}/id_ed25519"
+        owner: "{{ rustdesk_server_system_user.owner }}"
+        group: "{{ rustdesk_server_system_user.group }}"
+        mode: "0600"
+      no_log: true
+      notify:
+        - restart rustdesk hbbs
+        - restart rustdesk hbbr
+
+    - name: deploy public key
+      ansible.builtin.copy:
+        content: "{{ rustdesk_server_keys.public | trim }}"
+        dest: "{{ rustdesk_server_data_directory }}/id_ed25519.pub"
+        owner: "{{ rustdesk_server_system_user.owner }}"
+        group: "{{ rustdesk_server_system_user.group }}"
+        mode: "0644"
+      notify:
+        - restart rustdesk hbbs
+        - restart rustdesk hbbr
+
+...

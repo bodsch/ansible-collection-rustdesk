@@ -1,0 +1,29 @@
+---
+
+- name: daemon-reload
+  become: true
+  ansible.builtin.systemd:
+    daemon_reload: true
+    force: true
+
+- name: restart rustdesk hbbs
+  when:
+    - not running_in_check_mode
+    - rustdesk_server_hbbs.enabled | bool
+    - rustdesk_server_service.state | default('started') != 'stopped'
+  become: true
+  ansible.builtin.service:
+    name: rustdesk-hbbs
+    state: restarted
+
+- name: restart rustdesk hbbr
+  when:
+    - not running_in_check_mode
+    - rustdesk_server_hbbr.enabled | bool
+    - rustdesk_server_service.state | default('started') != 'stopped'
+  become: true
+  ansible.builtin.service:
+    name: rustdesk-hbbr
+    state: restarted
+
+...

@@ -1,0 +1,16 @@
+---
+
+# rustdesk-1.5.5-0-x86_64.pkg.tar.zst
+rustdesk_client_package_asset_regex: '^rustdesk-[0-9][0-9.]*-[0-9]+-{{ rustdesk_client_system_architecture }}\.pkg\.tar\.zst$'
+
+rustdesk_client_supported_architectures:
+  - x86_64
+
+# - the package install script calls update-desktop-database
+# - librustdesk.so links against libpulse, which the upstream package
+#   does not declare as dependency
+rustdesk_client_requirements:
+  - desktop-file-utils
+  - libpulse
+
+...

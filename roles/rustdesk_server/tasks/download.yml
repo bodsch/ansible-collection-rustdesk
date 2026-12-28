@@ -1,0 +1,142 @@
+---
+
+- name: define download information
+  when:
+    - not running_in_check_mode
+  ansible.builtin.set_fact:
+    rustdesk_server_release: "{{ rustdesk_server_defaults_release | combine(rustdesk_server_release, recursive=True) }}"
+  no_log: true
+
+- name: resolve rustdesk server release
+  when:
+    - not running_in_check_mode
+  become: false
+  delegate_to: localhost
+  run_once: true
+  bodsch.scm.scm_release:
+    provider: "{{ rustdesk_server_release.provider }}"
+    host: "{{ rustdesk_server_release.host }}"
+    project: "{{ rustdesk_server_release.project }}"
+    repository: "{{ rustdesk_server_release.repository }}"
+    version: "{{ rustdesk_server_version }}"
+    asset: "{{ rustdesk_server_release.asset }}"
+    architecture: "{{ rustdesk_server_system_architecture }}"
+    system: "{{ ansible_facts.system }}"
+    user: "{{ _rustdesk_server_scm_user | default(omit, true) }}"
+    password: "{{ _rustdesk_server_scm_token | default(omit, true) }}"
+  register: _rustdesk_server_release
+
+- name: re-define rustdesk_server_version
+  when:
+    - not running_in_check_mode
+    - rustdesk_server_version == "latest"
+    - _rustdesk_server_release.version is defined
+    - _rustdesk_server_release.version | length > 0
+  ansible.builtin.set_fact:
+    rustdesk_server_version: "{{ _rustdesk_server_release.version }}"
+
+- name: define delegate instance for download handling
+  when:
+    - not running_in_check_mode
+    - rustdesk_server_direct_download
+  ansible.builtin.set_fact:
+    rustdesk_server_delegate_to: "{{ inventory_hostname }}"
+    rustdesk_server_local_tmp_directory: "{{
+      lookup('env', 'CUSTOM_LOCAL_TMP_DIRECTORY') |
+      default('/var/cache/ansible/rustdesk-server', true) }}/{{ rustdesk_server_version }}"
+
+- name: create download directory
+  when:
+    - not running_in_check_mode
+  become: false
+  delegate_to: "{{ rustdesk_server_delegate_to }}"
+  run_once: "{{ 'false' if rustdesk_server_direct_download else 'true' }}"
+  ansible.builtin.file:
+    path: "{{ rustdesk_server_local_tmp_directory }}"
+    state: directory
+    mode: "0700"
+  check_mode: false
+
+- name: detect the downloaded rustdesk server archive
+  when:
+    - not running_in_check_mode
+  become: false
+  delegate_to: "{{ rustdesk_server_delegate_to }}"
+  run_once: "{{ 'false' if rustdesk_server_direct_download else 'true' }}"
+  ansible.builtin.stat:
+    path: "{{ rustdesk_server_local_tmp_directory }}/{{ _rustdesk_server_release.file }}"
+  register: rustdesk_server_stat_archive
+
+- name: download
+  when:
+    - not running_in_check_mode
+    - rustdesk_server_stat_archive.stat is defined
+    - not rustdesk_server_stat_archive.stat.exists | default(false) | bool
+  block:
+    - name: download rustdesk server binary archive
+      become: false
+      delegate_to: "{{ rustdesk_server_delegate_to }}"
+      run_once: "{{ 'false' if rustdesk_server_direct_download else 'true' }}"
+      ansible.builtin.get_url:
+        url: "{{ _rustdesk_server_release.download_url }}"
+        url_username: "{{ _rustdesk_server_scm_user | default(omit, true) }}"
+        url_password: "{{ _rustdesk_server_scm_token | default(omit, true) }}"
+        dest: "{{ rustdesk_server_local_tmp_directory }}/{{ _rustdesk_server_release.file }}"
+        checksum: "{{ _rustdesk_server_release.checksum_string | default(omit) }}"
+        mode: "0640"
+      register: _download_archive
+      until: _download_archive is succeeded
+      retries: 5
+      delay: 2
+      check_mode: false
+
+  rescue:
+    - name: delete download directory
+      become: false
+      delegate_to: "{{ rustdesk_server_delegate_to }}"
+      run_once: "{{ 'false' if rustdesk_server_direct_download else 'true' }}"
+      ansible.builtin.file:
+        path: "{{ rustdesk_server_local_tmp_directory }}"
+        state: absent
+
+    - name: exit with fail
+      ansible.builtin.fail:
+        msg: A serious error occurred when downloading the archive.
+
+- name: detect downloaded file
+  when:
+    - not running_in_check_mode
+  become: false
+  delegate_to: "{{ rustdesk_server_delegate_to }}"
+  run_once: "{{ 'false' if rustdesk_server_direct_download else 'true' }}"
+  ansible.builtin.stat:
+    path: "{{ rustdesk_server_local_tmp_directory }}/{{ _rustdesk_server_release.file }}"
+  register: rustdesk_server_stat_archive
+
+# the archive contains a directory named after the architecture, e.g. amd64/hbbs
+- name: detect extracted binary
+  when:
+    - not running_in_check_mode
+  become: false
+  delegate_to: "{{ rustdesk_server_delegate_to }}"
+  run_once: "{{ 'false' if rustdesk_server_direct_download else 'true' }}"
+  ansible.builtin.stat:
+    path: "{{ rustdesk_server_local_tmp_directory }}/{{ rustdesk_server_system_architecture }}/hbbs"
+  register: rustdesk_server_stat_binary
+
+- name: extract rustdesk server archive
+  when:
+    - not running_in_check_mode
+    - rustdesk_server_stat_archive.stat is defined
+    - rustdesk_server_stat_archive.stat.exists | default('false') | bool
+    - rustdesk_server_stat_binary.stat is defined
+    - not rustdesk_server_stat_binary.stat.exists | default('false') | bool
+  become: false
+  delegate_to: "{{ rustdesk_server_delegate_to }}"
+  run_once: "{{ 'false' if rustdesk_server_direct_download else 'true' }}"
+  ansible.builtin.unarchive:
+    src: "{{ rustdesk_server_local_tmp_directory }}/{{ _rustdesk_server_release.file }}"
+    dest: "{{ rustdesk_server_local_tmp_directory }}/"
+    remote_src: "{{ 'true' if rustdesk_server_direct_download else 'false' }}"
+
+...

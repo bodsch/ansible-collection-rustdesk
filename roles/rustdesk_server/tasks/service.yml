@@ -1,0 +1,79 @@
+---
+
+- name: flush handlers
+  ansible.builtin.meta: flush_handlers
+
+# hbbs creates the keypair on its first start, so it has to run before hbbr,
+# otherwise hbbr ("-k _") would create a second, different keypair.
+- name: ensure rustdesk hbbs service is in the desired state
+  when:
+    - not running_in_check_mode
+  become: true
+  ansible.builtin.service:
+    name: rustdesk-hbbs
+    state: "{{ rustdesk_server_service.state if rustdesk_server_hbbs.enabled | bool else 'stopped' }}"
+    enabled: "{{ rustdesk_server_service.enabled | bool and rustdesk_server_hbbs.enabled | bool }}"
+
+- name: wait for the public key
+  when:
+    - not running_in_check_mode
+    - rustdesk_server_hbbs.enabled | bool
+    - rustdesk_server_service.state != 'stopped'
+    - rustdesk_server_hbbs.key | default('') | string in ['', '_', '-']
+  ansible.builtin.wait_for:
+    path: "{{ rustdesk_server_data_directory }}/id_ed25519.pub"
+    state: present
+    timeout: 30
+
+- name: ensure rustdesk hbbr service is in the desired state
+  when:
+    - not running_in_check_mode
+  become: true
+  ansible.builtin.service:
+    name: rustdesk-hbbr
+    state: "{{ rustdesk_server_service.state if rustdesk_server_hbbr.enabled | bool else 'stopped' }}"
+    enabled: "{{ rustdesk_server_service.enabled | bool and rustdesk_server_hbbr.enabled | bool }}"
+
+- name: detect public key
+  when:
+    - not running_in_check_mode
+  ansible.builtin.stat:
+    path: "{{ rustdesk_server_data_directory }}/id_ed25519.pub"
+    get_checksum: false
+  register: _rustdesk_server_stat_public_key
+
+- name: read public key
+  when:
+    - not running_in_check_mode
+    - _rustdesk_server_stat_public_key.stat.exists | default(false)
+  ansible.builtin.slurp:
+    src: "{{ rustdesk_server_data_directory }}/id_ed25519.pub"
+  register: _rustdesk_server_public_key
+
+- name: define rustdesk_server_public_key
+  when:
+    - not running_in_check_mode
+  ansible.builtin.set_fact:
+    rustdesk_server_public_key: "{{
+      (_rustdesk_server_public_key.content | b64decode | trim)
+      if _rustdesk_server_public_key.content is defined else '' }}"
+
+- name: create custom fact file
+  when:
+    - not running_in_check_mode
+  bodsch.core.facts:
+    name: rustdesk_server
+    facts:
+      version: "{{ rustdesk_server_version }}"
+      public_key: "{{ rustdesk_server_public_key }}"
+      hbbs_port: "{{ rustdesk_server_hbbs.port }}"
+      hbbr_port: "{{ rustdesk_server_hbbr.port }}"
+
+- name: rustdesk server public key
+  when:
+    - not running_in_check_mode
+    - rustdesk_server_public_key | length > 0
+  ansible.builtin.debug:
+    msg: "public key: {{ rustdesk_server_public_key }}"
+
+...

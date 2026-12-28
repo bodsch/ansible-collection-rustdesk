@@ -1,0 +1,21 @@
+---
+
+rustdesk_server_version: "1.1.16"
+
+# test keypair, never use it in production!
+rustdesk_server_keys:
+  private: "1Dlr+bAgwaZvxXG/18sn/YZdRAreTuaKpis3g7fVjopV6FJtpwEFWQOs+0c43yEBLepDmG1/klY+8kc+e5dO4Q=="
+  public: "VehSbacBBVkDrPtHON8hAS3qQ5htf5JWPvJHPnuXTuE="
+
+rustdesk_server_hbbs:
+  port: 31116
+  relay_servers:
+    - rustdesk.example.com:31117
+  mask: 10.0.0.0/8
+  always_use_relay: true
+  log_level: debug
+
+rustdesk_server_hbbr:
+  port: 31117
+
+...

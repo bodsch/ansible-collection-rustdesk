@@ -1,0 +1,33 @@
+#jinja2: trim_blocks: True, lstrip_blocks: True
+# {{ ansible_managed }}
+
+[Unit]
+Description       = RustDesk ID / rendezvous server (hbbs)
+Documentation     = https://rustdesk.com/docs/en/self-host/rustdesk-server-oss/
+Wants             = network-online.target
+After             = network-online.target
+
+[Service]
+Type              = simple
+EnvironmentFile   = {{ rustdesk_server_defaults_directory }}/rustdesk-hbbs
+
+User              = {{ rustdesk_server_system_user.owner }}
+Group             = {{ rustdesk_server_system_user.group }}
+WorkingDirectory  = {{ rustdesk_server_data_directory }}
+
+ExecStart         = /usr/bin/hbbs $OPTIONS
+
+LimitNOFILE       = 1000000
+SyslogIdentifier  = rustdesk-hbbs
+Restart           = always
+RestartSec        = 10
+
+NoNewPrivileges   = true
+PrivateTmp        = true
+PrivateDevices    = true
+ProtectHome       = true
+ProtectSystem     = strict
+ReadWritePaths    = {{ rustdesk_server_data_directory }}
+
+[Install]
+WantedBy          = multi-user.target

@@ -1,0 +1,11 @@
+---
+
+# rustdesk-1.5.5-x86_64.deb / rustdesk-1.5.5-aarch64.deb
+# (excludes the legacy *-sciter.deb builds)
+rustdesk_client_package_asset_regex: '^rustdesk-[0-9][0-9.]*-{{ rustdesk_client_system_architecture }}\.deb$'
+
+rustdesk_client_supported_architectures:
+  - x86_64
+  - aarch64
+
+...

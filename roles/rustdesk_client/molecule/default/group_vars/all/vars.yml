@@ -1,0 +1,13 @@
+---
+
+rustdesk_client_version: "1.5.5"
+
+rustdesk_client_server:
+  id_server: rustdesk.example.com
+  relay_server: rustdesk.example.com
+  key: "VehSbacBBVkDrPtHON8hAS3qQ5htf5JWPvJHPnuXTuE="
+
+rustdesk_client_options:
+  direct-server: "N"
+
+...
